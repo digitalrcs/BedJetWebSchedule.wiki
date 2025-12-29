@@ -1,21 +1,297 @@
-Welcome to the BedJetWebSchedule wiki!
-<html>
-<body>
-<!--StartFragment--><html><head></head><body><p>Yes. Below is a <strong>ready-to-drop GitHub Wiki</strong> structure built directly from <em>this thread</em>, your <strong>BedJetWebSchedule</strong> architecture, and the ESP32/BedJet reverse-engineering work you’ve done. This is written exactly how experienced ESP32 / home-automation projects document themselves—clear, technical, no fluff.</p><p>You can copy these pages <strong>as-is</strong> into your repo’s Wiki (each section = one wiki page), or tell me and I’ll consolidate/export them.</p><hr><h1>📘 BedJetWebSchedule – GitHub Wiki</h1><hr><h2>Home</h2><p><strong>BedJetWebSchedule</strong> is an ESP32-based web and scheduling controller for <strong>BedJet V3</strong> devices.<br>It connects to the BedJet over <strong>Bluetooth Low Energy (BLE)</strong> and exposes a modern <strong>local web UI</strong> for:</p><ul><li><p>Manual control (mode, fan, temperature)</p></li><li><p>Time-of-day scheduling</p></li><li><p>Persistent storage of schedules</p></li><li><p>AP-only or Wi-Fi client operation</p></li><li><p>Optional headless operation after configuration</p></li></ul><p>This project is:</p><ul><li><p>Fully <strong>local</strong> (no cloud dependency)</p></li><li><p>Designed for <strong>ESP32 S3 / C3 / C6</strong></p></li><li><p>Built for <strong>low memory pressure</strong></p></li><li><p>Licensed under <strong>GPL-3.0</strong></p></li></ul><hr><h2>Hardware Requirements</h2><h3>Supported ESP32 Targets</h3><p>Recommended:</p><ul><li><p><strong>ESP32-S3</strong> (best RAM, USB, fastest UI)</p></li><li><p><strong>ESP32-C6</strong> (Matter-capable, future expansion)</p></li></ul><p>Works:</p><ul><li><p>ESP32-WROOM-32 (tight on RAM)</p></li></ul><h3>BedJet</h3><ul><li><p>BedJet <strong>V3</strong></p></li><li><p>Powered and operational</p></li><li><p>BLE enabled (default)</p></li></ul><h3>Power</h3><ul><li><p>ESP32 can be powered directly from the <strong>BedJet V3 USB port</strong></p></li><li><p>Typical draw is well under BedJet USB limits</p></li></ul><hr><h2>Flashing &amp; Setup</h2><h3>Arduino IDE</h3><ul><li><p>Install <strong>Espressif ESP32 Board Package</strong></p></li><li><p>Select correct board (ex: <em>ESP32 S3 Dev Module</em>)</p></li><li><p>Enable PSRAM if available</p></li></ul><h3>Flashing</h3><ol><li><p>Connect ESP32 via USB</p></li><li><p>Hold <strong>BOOT</strong> if required</p></li><li><p>Upload sketch</p></li><li><p>Open Serial Monitor @ 115200 baud</p></li></ol><h3>First Boot</h3><ul><li><p>Device starts in <strong>Setup AP Mode</strong></p></li><li><p>SSID: <code inline="">BedJetSetup-XXXX</code></p></li><li><p>Open: <code inline="">http://192.168.4.1</code></p></li></ul><hr><h2>Application Architecture</h2><h3>High-Level Flow</h3><pre><code>Web UI  →  Scheduler  →  BLE Command Queue  →  BedJet
+# 📘 BedJetWebSchedule – GitHub Wiki
+
+---
+
+## Home
+
+**BedJetWebSchedule** is an ESP32-based web and scheduling controller for **BedJet V3** devices.
+It connects to the BedJet over **Bluetooth Low Energy (BLE)** and exposes a modern **local web UI** for:
+
+* Manual control (mode, fan, temperature)
+* Time-of-day scheduling
+* Persistent storage of schedules
+* AP-only or Wi-Fi client operation
+* Optional headless operation after configuration
+
+This project is:
+
+* Fully **local** (no cloud dependency)
+* Designed for **ESP32 S3 / C3 / C6**
+* Built for **low memory pressure**
+* Licensed under **GPL-3.0**
+
+---
+
+## Hardware Requirements
+
+### Supported ESP32 Targets
+
+Recommended:
+
+* **ESP32-S3** (best RAM, USB, fastest UI)
+* **ESP32-C6** (Matter-capable, future expansion)
+
+Works:
+
+* ESP32-WROOM-32 (tight on RAM)
+
+### BedJet
+
+* BedJet **V3**
+* Powered and operational
+* BLE enabled (default)
+
+### Power
+
+* ESP32 can be powered directly from the **BedJet V3 USB port**
+* Typical draw is well under BedJet USB limits
+
+---
+
+## Flashing & Setup
+
+### Arduino IDE
+
+* Install **Espressif ESP32 Board Package**
+* Select correct board (ex: *ESP32 S3 Dev Module*)
+* Enable PSRAM if available
+
+### Flashing
+
+1. Connect ESP32 via USB
+2. Hold **BOOT** if required
+3. Upload sketch
+4. Open Serial Monitor @ 115200 baud
+
+### First Boot
+
+* Device starts in **Setup AP Mode**
+* SSID: `BedJetSetup-XXXX`
+* Open: `http://192.168.4.1`
+
+---
+
+## Application Architecture
+
+### High-Level Flow
+
+```
+Web UI  →  Scheduler  →  BLE Command Queue  →  BedJet
              ↑
           Storage
-</code></pre><h3>Core Modules</h3>
-File | Responsibility
--- | --
-BedJetWebSchedule.ino | Minimal bootstrap
-AppBle.* | BLE discovery, connect, command TX, notify RX
-WebUi.* | Main control UI
-AppWebConfig.* | Wi-Fi / device setup UI
-Scheduler.* | Time-based schedule execution
-Storage.* | NVS persistence
-TimeSync.* | NTP + RTC handling
-Types.h | Shared enums & structs
+```
 
-<h3>Supported Commands</h3><ul><li><p>Heat</p></li><li><p>Cool</p></li><li><p>Turbo</p></li><li><p>Extended Heat</p></li><li><p>Fan speed</p></li><li><p>Temperature</p></li><li><p>Timed run</p></li><li><p>Off</p></li></ul><p>Commands are queued and serialized to avoid BLE congestion.</p><hr><h2>Web UI (Control)</h2><h3>Features</h3><ul><li><p>Real-time status</p></li><li><p>Mode buttons</p></li><li><p>Fan &amp; Temperature controls (side-by-side on desktop)</p></li><li><p>Visual press feedback</p></li><li><p>Mobile responsive</p></li></ul><h3>UI Design</h3><ul><li><p>Single-page HTML</p></li><li><p>Inline CSS</p></li><li><p>Minimal JS</p></li><li><p>Optimized for:</p><ul><li><p>Low RAM</p></li><li><p>Fast render</p></li><li><p>No external assets</p></li></ul></li></ul><hr><h2>Web Config UI</h2><h3>Purpose</h3><p>Used only for <strong>setup &amp; maintenance</strong>.</p><h3>Features</h3><ul><li><p>Wi-Fi SSID / Password</p></li><li><p>DHCP or Static IP</p></li><li><p>Hostname / mDNS</p></li><li><p>BedJet MAC</p></li><li><p>Device Name</p></li><li><p>Back button matching main UI style</p></li></ul><h3>Design Notes</h3><ul><li><p>Same visual language as Web UI</p></li><li><p>Inputs sized to expected data length</p></li><li><p>All buttons provide press feedback</p></li><li><p>Static IP fields dynamically shown</p></li></ul><hr><h2>Scheduling Engine</h2><h3>Behavior</h3><ul><li><p>Time-of-day schedules (not duration)</p></li><li><p>Weekday support</p></li><li><p>Multiple entries</p></li><li><p>Persistent across reboots</p></li></ul><h3>Execution</h3><ul><li><p>Scheduler wakes periodically</p></li><li><p>Compares current time</p></li><li><p>Applies delta commands only</p></li><li><p>BLE connection established <strong>only when needed</strong></p></li></ul><hr><h2>Storage Model</h2><ul><li><p>Uses ESP32 <strong>NVS</strong></p></li><li><p>Stored:</p><ul><li><p>Wi-Fi config</p></li><li><p>Device metadata</p></li><li><p>Schedules</p></li></ul></li><li><p>Safe writes with versioning hooks</p></li></ul><hr><h2>Networking Modes</h2><h3>Setup AP Mode</h3><ul><li><p>Forced on first boot</p></li><li><p>Forced by holding <strong>BOOT</strong> at power-up</p></li><li><p>No external network required</p></li></ul><h3>Station Mode</h3><ul><li><p>Joins local Wi-Fi</p></li><li><p>Web UI served over LAN</p></li><li><p>mDNS supported (<code inline="">http://hostname.local</code>)</p></li></ul><hr><h2>Matter / Home Automation (Future)</h2><p>Current:</p><ul><li><p>Standalone local web app</p></li></ul><p>Planned / Possible:</p><ul><li><p>ESP32-C6 Matter support</p></li><li><p>Alexa / Google Home via Matter bridge</p></li><li><p>Home Assistant integration</p></li></ul><hr><h2>Troubleshooting</h2><h3>BLE Won’t Connect</h3><ul><li><p>Ensure BedJet is not paired to phone</p></li><li><p>Retry connect (BLE can be flaky)</p></li><li><p>Power cycle BedJet</p></li></ul><h3>Web UI Buttons Don’t Work</h3><ul><li><p>Check JS not blocked</p></li><li><p>Confirm BLE connected</p></li><li><p>Watch Serial logs</p></li></ul><h3>ESP32 Reboots</h3><ul><li><p>Watchdog timeout → BLE or async TCP stall</p></li><li><p>Reduce blocking code</p></li><li><p>Ensure <code inline="">delay(2)</code> in loop</p></li></ul><hr><h2>Licensing</h2><p><strong>GPL-3.0</strong></p><p>You may:</p><ul><li><p>Use</p></li><li><p>Modify</p></li><li><p>Redistribute</p></li></ul><p>You must:</p><ul><li><p>Keep license</p></li><li><p>Disclose source</p></li><li><p>Preserve freedoms</p></li></ul><hr><h2>Contributing</h2><p>Contributions welcome:</p><ul><li><p>BLE protocol improvements</p></li><li><p>UI enhancements</p></li><li><p>Matter support</p></li><li><p>New ESP32 targets</p></li></ul><p>Please:</p><ul><li><p>Keep memory usage low</p></li><li><p>Avoid blocking calls</p></li><li><p>Test on real hardware</p></li></ul><hr><h2>Acknowledgements</h2><ul><li><p>BedJet community reverse-engineering efforts</p></li><li><p>Espressif</p></li><li><p>Arduino ESP32 core</p></li></ul><hr><p>If you want, I can next:</p><ul><li><p>Export this as a <strong>ready-to-push Wiki repo</strong></p></li><li><p>Convert it to <strong>README + Wiki split</strong></p></li><li><p>Add <strong>architecture diagrams</strong></p></li><li><p>Add a <strong>Matter roadmap page</strong></p></li><li><p>Add <strong>developer onboarding notes</strong></p></li></ul><p>Just say the word.</p></body></html><!--EndFragment-->
-</body>
-</html>
+### Core Modules
+
+| File                    | Responsibility                                |
+| ----------------------- | --------------------------------------------- |
+| `BedJetWebSchedule.ino` | Minimal bootstrap                             |
+| `AppBle.*`              | BLE discovery, connect, command TX, notify RX |
+| `WebUi.*`               | Main control UI                               |
+| `AppWebConfig.*`        | Wi-Fi / device setup UI                       |
+| `Scheduler.*`           | Time-based schedule execution                 |
+| `Storage.*`             | NVS persistence                               |
+| `TimeSync.*`            | NTP + RTC handling                            |
+| `Types.h`               | Shared enums & structs                        |
+
+---
+
+## BLE Protocol (BedJet)
+
+### Reverse-Engineered BLE Characteristics
+
+| UUID         | Purpose              |
+| ------------ | -------------------- |
+| `00002000`   | Status notifications |
+| `00002001`   | Device name          |
+| `00002004`   | Command write        |
+| `00002005/6` | Version info         |
+
+### Supported Commands
+
+* Heat
+* Cool
+* Turbo
+* Extended Heat
+* Fan speed
+* Temperature
+* Timed run
+* Off
+
+Commands are queued and serialized to avoid BLE congestion.
+
+---
+
+## Web UI (Control)
+
+### Features
+
+* Real-time status
+* Mode buttons
+* Fan & Temperature controls (side-by-side on desktop)
+* Visual press feedback
+* Mobile responsive
+
+### UI Design
+
+* Single-page HTML
+* Inline CSS
+* Minimal JS
+* Optimized for:
+
+  * Low RAM
+  * Fast render
+  * No external assets
+
+---
+
+## Web Config UI
+
+### Purpose
+
+Used only for **setup & maintenance**.
+
+### Features
+
+* Wi-Fi SSID / Password
+* DHCP or Static IP
+* Hostname / mDNS
+* BedJet MAC
+* Device Name
+* Back button matching main UI style
+
+### Design Notes
+
+* Same visual language as Web UI
+* Inputs sized to expected data length
+* All buttons provide press feedback
+* Static IP fields dynamically shown
+
+---
+
+## Scheduling Engine
+
+### Behavior
+
+* Time-of-day schedules (not duration)
+* Weekday support
+* Multiple entries
+* Persistent across reboots
+
+### Execution
+
+* Scheduler wakes periodically
+* Compares current time
+* Applies delta commands only
+* BLE connection established **only when needed**
+
+---
+
+## Storage Model
+
+* Uses ESP32 **NVS**
+* Stored:
+
+  * Wi-Fi config
+  * Device metadata
+  * Schedules
+* Safe writes with versioning hooks
+
+---
+
+## Networking Modes
+
+### Setup AP Mode
+
+* Forced on first boot
+* Forced by holding **BOOT** at power-up
+* No external network required
+
+### Station Mode
+
+* Joins local Wi-Fi
+* Web UI served over LAN
+* mDNS supported (`http://hostname.local`)
+
+---
+
+## Matter / Home Automation (Future)
+
+Current:
+
+* Standalone local web app
+
+Planned / Possible:
+
+* ESP32-C6 Matter support
+* Alexa / Google Home via Matter bridge
+* Home Assistant integration
+
+---
+
+## Troubleshooting
+
+### BLE Won’t Connect
+
+* Ensure BedJet is not paired to phone
+* Retry connect (BLE can be flaky)
+* Power cycle BedJet
+
+### Web UI Buttons Don’t Work
+
+* Check JS not blocked
+* Confirm BLE connected
+* Watch Serial logs
+
+### ESP32 Reboots
+
+* Watchdog timeout → BLE or async TCP stall
+* Reduce blocking code
+* Ensure `delay(2)` in loop
+
+---
+
+## Licensing
+
+**GPL-3.0**
+
+You may:
+
+* Use
+* Modify
+* Redistribute
+
+You must:
+
+* Keep license
+* Disclose source
+* Preserve freedoms
+
+---
+
+## Contributing
+
+Contributions welcome:
+
+* BLE protocol improvements
+* UI enhancements
+* Matter support
+* New ESP32 targets
+
+Please:
+
+* Keep memory usage low
+* Avoid blocking calls
+* Test on real hardware
+
+---
+
+## Acknowledgements
+
+* BedJet community reverse-engineering efforts
+* Espressif
+* Arduino ESP32 core
+
+---
+
+
